@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบจัดการออเดอร์</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Kanit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kanit', sans-serif;
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+    <div class="container mx-auto p-4 max-w-7xl">
+        <!-- Header -->
+        <header class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-teal-600">ระบบจัดการออเดอร์</h1>
+            <p class="text-gray-500">เลือกเมนูเพื่อสร้างออเดอร์ใหม่ และจัดการคิวของคุณ</p>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Left Column: Menu -->
+            <div class="bg-white p-6 rounded-2xl shadow-lg">
+                <h2 class="text-2xl font-semibold mb-4 border-b pb-2">เมนูเครื่องดื่ม</h2>
+                <div id="menu-grid" class="grid grid-cols-2 md:grid-cols-3 gap-4 h-[60vh] overflow-y-auto no-scrollbar pr-2">
+                    <!-- Menu items will be injected here by JavaScript -->
+                </div>
+            </div>
+
+            <!-- Right Column: Order & Queue -->
+            <div class="flex flex-col gap-8">
+                <!-- Current Order -->
+                <div class="bg-white p-6 rounded-2xl shadow-lg flex-grow flex flex-col">
+                    <h2 class="text-2xl font-semibold mb-4 border-b pb-2">ออเดอร์ปัจจุบัน</h2>
+                    <div id="current-order-items" class="flex-grow space-y-2 overflow-y-auto no-scrollbar pr-2 mb-4 min-h-[150px]">
+                        <p class="text-gray-400 text-center mt-4">เลือกเมนูจากด้านซ้ายเพื่อเริ่ม...</p>
+                    </div>
+                    <div class="border-t pt-4">
+                        <div class="flex justify-between items-center text-xl font-bold mb-4">
+                            <span>รวมทั้งหมด:</span>
+                            <span id="total-price" class="text-teal-600">฿0</span>
+                        </div>
+                        <button id="submit-order-btn" class="w-full bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-4 rounded-lg transition duration-300 disabled:bg-gray-300">
+                            ส่งออเดอร์
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Order Queue -->
+                <div class="bg-white p-6 rounded-2xl shadow-lg">
+                    <h2 class="text-2xl font-semibold mb-4 border-b pb-2">คิวออเดอร์</h2>
+                    <div id="order-queue" class="space-y-4 h-[25vh] overflow-y-auto no-scrollbar pr-2">
+                         <p class="text-gray-400 text-center mt-4">ยังไม่มีออเดอร์ในคิว</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Modal for showing success message -->
+    <div id="success-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white rounded-lg p-8 shadow-xl text-center">
+            <svg class="w-16 h-16 text-green-500 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <h3 class="text-2xl font-semibold mb-2">สำเร็จ!</h3>
+            <p class="text-gray-600" id="modal-message"></p>
+        </div>
+    </div>
+
+
+    <script>
+        const menuData = [
+            { id: 1, name: 'นมสด', prices: { '16 Oz.': 30, '22 Oz. เย็น': 40, '22 Oz. ปั่น': 45 } },
+            { id: 2, name: 'แคนตาลูป', prices: { '16 Oz.': 30, '22 Oz. เย็น': 40, '22 Oz. ปั่น': 45 } },
+            { id: 3, name: 'น้ำผึ้ง', prices: { '16 Oz.': 30, '22 Oz. เย็น': 40, '22 Oz. ปั่น': 45 } },
+            { id: 4, name: 'นมบ๊วย', prices: { '16 Oz.': 30, '22 Oz. เย็น': 40, '22 Oz. ปั่น': 45 } },
+            { id: 5, name: 'นมคาราเมล', prices: { '16 Oz.': 30, '22 Oz. เย็น': 40, '22 Oz. ปั่น': 45 } },
+            { id: 6, name: 'นมเย็น/นมชมพู', prices: { '16 Oz.': 30, '22 Oz. เย็น': 40, '22 Oz. ปั่น': 45 } },
+            { id: 7, name: 'นมบราวน์ชูการ์', prices: { '16 Oz.': 30, '22 Oz. เย็น': 40, '22 Oz. ปั่น': 50 } },
+            { id: 8, name: 'นมสด งาดำ', prices: { '16 Oz.': 35, '22 Oz. เย็น': 45, '22 Oz. ปั่น': 50 } },
+            { id: 9, name: 'นมมิ้นท์', prices: { '16 Oz.': 35, '22 Oz. เย็น': 45, '22 Oz. ปั่น': 50 } },
+            { id: 10, name: 'โกโก้', prices: { '16 Oz.': 35, '22 Oz. เย็น': 45, '22 Oz. ปั่น': 50 } },
+            { id: 11, name: 'นมมิ้นท์โกโก้', prices: { '16 Oz.': 35, '22 Oz. เย็น': 45, '22 Oz. ปั่น': 50 } },
+            { id: 12, name: 'ช็อกโกแลต', prices: { '16 Oz.': 40, '22 Oz. เย็น': 50, '22 Oz. ปั่น': 65 } },
+            { id: 13, name: 'นมมิ้นท์ช็อก', prices: { '16 Oz.': 40, '22 Oz. เย็น': 50, '22 Oz. ปั่น': 65 } },
+            { id: 14, name: 'นมสดโอริโอ้', prices: { '16 Oz.': 35, '22 Oz. เย็น': 45, '22 Oz. ปั่น': 60 } },
+            { id: 15, name: 'นมกล้วย', prices: { '16 Oz.': 35, '22 Oz. เย็น': 45, '22 Oz. ปั่น': 60 } },
+            { id: 16, name: 'กล้วยช็อก', prices: { '16 Oz.': 40, '22 Oz. เย็น': 50, '22 Oz. ปั่น': 65 } },
+            { id: 17, name: 'กล้วยโกโก้', prices: { '16 Oz.': 40, '22 Oz. เย็น': 50, '22 Oz. ปั่น': 65 } },
+            { id: 18, name: 'มะพร้าวนมสด', prices: { '22 Oz. ปั่น': 55 } },
+            { id: 19, name: 'ชานมไต้หวัน', prices: { '16 Oz.': 35, '22 Oz. เย็น': 45, '22 Oz. ปั่น': 50 } },
+            { id: 20, name: 'ชาไทย', prices: { '16 Oz.': 35, '22 Oz. เย็น': 45, '22 Oz. ปั่น': 50 } },
+            { id: 21, name: 'ชาไทย ลาเต้', prices: { '16 Oz.': 45, '22 Oz. เย็น': 55, '22 Oz. ปั่น': 60 } },
+            { id: 22, name: 'ชาเขียว', prices: { '16 Oz.': 35, '22 Oz. เย็น': 45, '22 Oz. ปั่น': 50 } },
+            { id: 23, name: 'ชาเขียวลาเต้', prices: { '16 Oz.': 45, '22 Oz. เย็น': 55, '22 Oz. ปั่น': 60 } },
+            { id: 24, name: 'ชาเขียวมะนาว', prices: { '16 Oz.': 35, '22 Oz. เย็น': 45, '22 Oz. ปั่น': 50 } },
+            { id: 25, name: 'ชามะนาว', prices: { '16 Oz.': 30, '22 Oz. เย็น': 40, '22 Oz. ปั่น': 45 } },
+            { id: 26, name: 'ชาพีช', prices: { '16 Oz.': 35, '22 Oz. เย็น': 45, '22 Oz. ปั่น': 50 } },
+            { id: 27, name: 'ชามะลิ', prices: { '16 Oz.': 35, '22 Oz. เย็น': 45, '22 Oz. ปั่น': 50 } },
+            { id: 28, name: 'ชาส้ม', prices: { '16 Oz.': 35, '22 Oz. เย็น': 45, '22 Oz. ปั่น': 50 } },
+        ];
+
+        let currentOrder = [];
+        let orderQueue = [];
+        let orderCounter = 1;
+
+        const menuGrid = document.getElementById('menu-grid');
+        const currentOrderItemsEl = document.getElementById('current-order-items');
+        const totalPriceEl = document.getElementById('total-price');
+        const submitOrderBtn = document.getElementById('submit-order-btn');
+        const orderQueueEl = document.getElementById('order-queue');
+        const successModal = document.getElementById('success-modal');
+        const modalMessage = document.getElementById('modal-message');
+
+        function renderMenu() {
+            menuGrid.innerHTML = '';
+            menuData.forEach(item => {
+                const menuItem = document.createElement('div');
+                menuItem.className = 'p-3 bg-teal-50 hover:bg-teal-100 rounded-lg text-center cursor-pointer transition duration-300 shadow-sm';
+                menuItem.innerHTML = `<span class="font-semibold">${item.name}</span>`;
+                menuItem.onclick = () => addToOrder(item.id);
+                menuGrid.appendChild(menuItem);
+            });
+        }
+
+        function addToOrder(itemId) {
+            const item = menuData.find(i => i.id === itemId);
+            const defaultSize = Object.keys(item.prices)[0];
+            const orderItem = {
+                id: Date.now(),
+                itemId: item.id,
+                name: item.name,
+                size: defaultSize,
+                price: item.prices[defaultSize],
+                quantity: 1,
+            };
+            currentOrder.push(orderItem);
+            renderCurrentOrder();
+        }
+        
+        function renderCurrentOrder() {
+            if (currentOrder.length === 0) {
+                currentOrderItemsEl.innerHTML = '<p class="text-gray-400 text-center mt-4">เลือกเมนูจากด้านซ้ายเพื่อเริ่ม...</p>';
+                submitOrderBtn.disabled = true;
+            } else {
+                currentOrderItemsEl.innerHTML = '';
+                currentOrder.forEach(item => {
+                    const menuItem = menuData.find(i => i.id === item.itemId);
+                    const sizeOptions = Object.keys(menuItem.prices).map(size => 
+                        `<option value="${size}" ${item.size === size ? 'selected' : ''}>${size}</option>`
+                    ).join('');
+
+                    const itemEl = document.createElement('div');
+                    itemEl.className = 'flex items-center justify-between bg-gray-50 p-2 rounded-lg';
+                    itemEl.innerHTML = `
+                        <div class="flex-grow">
+                            <p class="font-semibold">${item.name}</p>
+                            <select class="text-sm p-1 border rounded" onchange="updateOrderItemSize(${item.id}, this.value)">
+                                ${sizeOptions}
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button class="w-6 h-6 bg-gray-200 rounded-full" onclick="updateOrderItemQuantity(${item.id}, -1)">-</button>
+                            <span>${item.quantity}</span>
+                            <button class="w-6 h-6 bg-gray-200 rounded-full" onclick="updateOrderItemQuantity(${item.id}, 1)">+</button>
+                        </div>
+                        <span class="w-20 text-right font-semibold">฿${item.price * item.quantity}</span>
+                        <button class="ml-2 text-red-500 hover:text-red-700" onclick="removeOrderItem(${item.id})">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                        </button>
+                    `;
+                    currentOrderItemsEl.appendChild(itemEl);
+                });
+                submitOrderBtn.disabled = false;
+            }
+            updateTotalPrice();
+        }
+
+        function updateOrderItemSize(orderItemId, newSize) {
+            const orderItem = currentOrder.find(item => item.id === orderItemId);
+            const menuItem = menuData.find(i => i.id === orderItem.itemId);
+            orderItem.size = newSize;
+            orderItem.price = menuItem.prices[newSize];
+            renderCurrentOrder();
+        }
+
+        function updateOrderItemQuantity(orderItemId, change) {
+            const orderItem = currentOrder.find(item => item.id === orderItemId);
+            if (orderItem.quantity + change > 0) {
+                orderItem.quantity += change;
+            }
+            renderCurrentOrder();
+        }
+
+        function removeOrderItem(orderItemId) {
+            currentOrder = currentOrder.filter(item => item.id !== orderItemId);
+            renderCurrentOrder();
+        }
+
+        function updateTotalPrice() {
+            const total = currentOrder.reduce((sum, item) => sum + item.price * item.quantity, 0);
+            totalPriceEl.textContent = `฿${total}`;
+        }
+
+        function showSuccessModal(message) {
+            modalMessage.textContent = message;
+            successModal.classList.remove('hidden');
+            setTimeout(() => {
+                successModal.classList.add('hidden');
+            }, 1500);
+        }
+
+        submitOrderBtn.addEventListener('click', () => {
+            if (currentOrder.length > 0) {
+                const newOrder = {
+                    id: orderCounter++,
+                    items: [...currentOrder],
+                    total: currentOrder.reduce((sum, item) => sum + item.price * item.quantity, 0),
+                    status: 'คิว' // 'คิว', 'กำลังทำ', 'เสร็จแล้ว'
+                };
+                orderQueue.push(newOrder);
+                currentOrder = [];
+                renderCurrentOrder();
+                renderOrderQueue();
+                showSuccessModal(`เพิ่มออเดอร์ #${newOrder.id} เข้าระบบเรียบร้อย!`);
+            }
+        });
+        
+        function renderOrderQueue() {
+            if (orderQueue.length === 0) {
+                orderQueueEl.innerHTML = '<p class="text-gray-400 text-center mt-4">ยังไม่มีออเดอร์ในคิว</p>';
+                return;
+            }
+
+            orderQueueEl.innerHTML = '';
+            orderQueue.forEach(order => {
+                const itemsSummary = order.items.map(item => `${item.name} (${item.size}) x${item.quantity}`).join(', ');
+                const statusColor = {
+                    'คิว': 'bg-blue-100 text-blue-800',
+                    'กำลังทำ': 'bg-yellow-100 text-yellow-800',
+                    'เสร็จแล้ว': 'bg-green-100 text-green-800',
+                    'ยกเลิก': 'bg-red-100 text-red-800'
+                }[order.status];
+
+                const orderCard = document.createElement('div');
+                orderCard.className = 'bg-gray-50 p-4 rounded-lg shadow-sm';
+                orderCard.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <div>
+                            <h4 class="font-bold text-lg">ออเดอร์ #${order.id}</h4>
+                            <p class="text-sm text-gray-600">${itemsSummary}</p>
+                        </div>
+                        <span class="text-lg font-bold text-teal-600">฿${order.total}</span>
+                    </div>
+                    <div class="flex items-center justify-between">
+                         <span class="text-sm font-semibold px-2.5 py-0.5 rounded-full ${statusColor}">${order.status}</span>
+                         <div class="flex gap-2">
+                            ${order.status === 'คิว' ? `<button class="text-xs bg-yellow-400 hover:bg-yellow-500 text-white font-bold py-1 px-3 rounded-lg" onclick="updateOrderStatus(${order.id}, 'กำลังทำ')">รับออเดอร์</button>` : ''}
+                            ${order.status === 'กำลังทำ' ? `<button class="text-xs bg-green-500 hover:bg-green-600 text-white font-bold py-1 px-3 rounded-lg" onclick="updateOrderStatus(${order.id}, 'เสร็จแล้ว')">เสร็จสิ้น</button>` : ''}
+                            ${order.status !== 'เสร็จแล้ว' && order.status !== 'ยกเลิก' ? `<button class="text-xs bg-red-500 hover:bg-red-600 text-white font-bold py-1 px-3 rounded-lg" onclick="updateOrderStatus(${order.id}, 'ยกเลิก')">ยกเลิก</button>` : ''}
+                         </div>
+                    </div>
+                `;
+                orderQueueEl.appendChild(orderCard);
+            });
+        }
+        
+        function updateOrderStatus(orderId, newStatus) {
+            const order = orderQueue.find(o => o.id === orderId);
+            if(order) {
+                order.status = newStatus;
+                renderOrderQueue();
+            }
+        }
+
+
+        // Initial render
+        renderMenu();
+        renderCurrentOrder();
+    </script>
+
+</body>
+</html>
